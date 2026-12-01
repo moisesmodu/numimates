@@ -1,5 +1,6 @@
-import { neon } from '@neondatabase/serverless';
-export const sql = neon(process.env.DATABASE_URL);
+import { makeSql } from './_db.js';
+// Neon (HTTP) si DATABASE_URL és de Neon; si no, Postgres normal amb la mateixa interfície (vegeu _db.js)
+export const sql = makeSql(process.env.DATABASE_URL);
 export const cleanCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
 export function body(req) { try { return typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {}); } catch { return {}; } }
 export function summary(s) {
