@@ -21,7 +21,7 @@ function tAccess() {
   if (P && P.unlockAll) return { courses: new Set(TECH.map(c => c.id)), fins: {}, obert: {} };
   const o = P && P.classe && P.classe.opts, t = o && (o.app === 'tech' || o.app === 'both') && o.tech;
   // nomes: a l'escola, l'alumne només pot entrar a les sessions que obre el professor (per defecte; el professor ho pot treure)
-  if (t) return { courses: new Set(t.courses || []), fins: t.fins || {}, obert: t.obert || {}, classe: P.classe, nomes: t.nomes !== false };
+  if (t) return { courses: new Set(t.courses || []), fins: t.fins || {}, obert: t.obert || {}, classe: P.classe, nomes: t.nomes !== false, sol: t.sol === true };
   if (P && Array.isArray(P.tcursos)) return { courses: new Set(P.tcursos), fins: {}, obert: {} };
   return { courses: new Set(), fins: {}, obert: {} };
 }
@@ -377,7 +377,7 @@ function tStep() {
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
   tStop(); TB = null; typeof tDemoStop === 'function' && tDemoStop(); typeof tPopClose === 'function' && tPopClose();
   const st = TSS.s.steps[TSS.i], ph = tx(TPH[st.ph].join('|'));
-  TSS.st = st; TSS.ready = false; TSS.t0 = Date.now();
+  TSS.st = st; TSS.ready = false; TSS.t0 = Date.now(); TSS.solUsed = false; if (TSS.hl) { clearInterval(TSS.hl.t); TSS.hl = null; }
   app.innerHTML = `<div class="tsess k-${st.k} c-${TSS.c.id}" style="--cc:${TSS.c.color};--hb:url(img/tech/scenes/hero-${TSS.c.id}.webp)"><div class="tstop"><button class="xbtn" onclick="tQuit()" aria-label="${L('Surt', 'Salir')}">✕</button><div class="tstopm"><b class="tsph">${ph}</b>${tBar()}</div>${tCanSpeak() ? `<button class="tspk" onclick="tSpeak(this)" aria-label="${L('Escolta', 'Escucha')}" title="${L('Escolta', 'Escucha')}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>` : ''}${st.extra ? `<button class="tskipx" onclick="tSkipExtra()" title="${L('És un repte extra: el pots saltar', 'Es un reto extra: puedes saltarlo')}">⭐ ${L('Salta', 'Saltar')}</button>` : ''}<span class="tsmin">${TSS.i + 1}/${TSS.s.steps.length}</span></div>
     <div class="tsbody" id="tsb"></div><div class="tsfoot" id="tsf"></div></div>`;
   (TSTEP[st.k] || TSTEP.story)(st);
@@ -732,18 +732,46 @@ function tStage(st) {
   tb3dMount();
 }
 function tSayOk(html, bad) { tbSay(html, bad ? 'bad' : 'ok'); }
-function tHintBtn(st) {
-  if (document.getElementById('thint') || !(st.hint || st.sol)) return;
-  const f = document.getElementById('tsf'), b = document.createElement('button');
-  b.className = 'btn ghost'; b.id = 'thint'; b.textContent = L('Una pista', 'Una pista');
+/* ---------- Pistes en tres graons (19-12-2026: les d'abans deien la resposta i «Mostra una solució» muntava el programa) ----------
+   1) com pensar-ho: no diu la resposta, ajuda a trobar on falla · 2) la pista del repte, només després de tornar-ho a provar
+   (2 intents més i 45 s) · 3) als grups, «demana-ho al professor»; la solució només si el professor ho permet al grup
+   (opts.tech.sol) o fora d'una classe. Qui veu la solució té 1 estrella en aquell repte. Tots els editors fan servir això. */
+const tSolOk = () => { const a = tAccess(); return !!(P && P.unlockAll) || !a.classe || a.sol === true; };
+const TNUDGE = {
+  bot: ['Prova-ho amb <b>Pas a pas</b> i atura\'t al primer moment en què en Bit fa una cosa diferent del que volies. Quin bloc ho fa?', 'Pruébalo con <b>Paso a paso</b> y párate en el primer momento en que Bit hace algo distinto de lo que querías. ¿Qué bloque lo hace?'],
+  robo: ['Fes-lo anar <b>pas a pas</b> i mira on el robot es desvia del camí. Quin és el primer bloc que no fa el que esperaves?', 'Hazlo ir <b>paso a paso</b> y mira dónde se desvía el robot del camino. ¿Cuál es el primer bloque que no hace lo que esperabas?'],
+  stage: ['Mira cada personatge per separat: què ha de fer, i quan? Busca el primer moment en què fa una altra cosa.', 'Mira cada personaje por separado: ¿qué tiene que hacer, y cuándo? Busca el primer momento en que hace otra cosa.'],
+  web: ['Mira quina comprovació encara no es compleix i busca la línia del teu codi on hauria d\'anar. Hi falta alguna cosa, o n\'hi sobra?', 'Mira qué comprobación aún no se cumple y busca en tu código la línea donde debería ir. ¿Falta algo, o sobra?'],
+  model: ['Repassa la llista de comprovacions: quina falta? Gira el model i mira\'l des d\'un altre costat.', 'Repasa la lista de comprobaciones: ¿cuál falta? Gira el modelo y míralo desde otro lado.'],
+  parsons: ['Llegeix el repte en veu alta: què ha de passar primer? I després? Posa els blocs en aquest ordre.', 'Lee el reto en voz alta: ¿qué tiene que pasar primero? ¿Y después? Pon los bloques en ese orden.']
+};
+// o: { say(html), apply() (posa la solució) , kind (clau de TNUDGE), tries() (intents o canvis), every (quants més cal per al graó següent), solved() }
+function tHintLadder(st, o) {
+  if (document.getElementById('thint') || !(st.hint || st.sol) || !TSS || (o.solved && o.solved())) return;
+  const f = document.getElementById('tsf'); if (!f) return;
+  const H = TSS.hl = TSS.hl || { lvl: 0, i: TSS.i, id: TSS.id };
+  if (H.lvl >= 3) return;
+  const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'thint';
+  b.textContent = H.lvl === 0 ? L('Una pista', 'Una pista') : H.lvl === 1 ? L('Una altra pista', 'Otra pista') : tSolOk() && st.sol && o.apply ? L('Mostra la solució', 'Muestra la solución') : L('Encara no surt?', '¿Aún no sale?');
   b.onclick = () => {
-    if (st.hint && !b.dataset.k) { b.dataset.k = 1; tbSay(`💡 ${tval(st.hint)}`); b.textContent = st.sol ? L('Mostra una solució', 'Muestra una solución') : L('Una pista', 'Una pista'); if (!st.sol) b.remove(); return; }
-    if (st.sol) { TB.prog.splice(0, TB.prog.length, ...bitClone(st.sol)); TB.cur = { l: TB.prog, i: TB.prog.length }; if (TB.pool) TB.pool.splice(0);
-      if (st.solFns && TB.fns) for (const [f, l] of Object.entries(st.solFns)) if (TB.fns[f]) TB.fns[f].splice(0, TB.fns[f].length, ...bitClone(l));
-      if (st.solEv && TB.evs) for (const [e, l] of Object.entries(st.solEv)) if (TB.evs[e]) TB.evs[e].splice(0, TB.evs[e].length, ...bitClone(l));
-      tbFresh(); tbDraw(); tbSay(L('Aquí tens una solució. Executa-la i mira què fa cada bloc.', 'Aquí tienes una solución. Ejecútala y mira qué hace cada bloque.')); b.remove(); }
+    if (H.lvl === 0) { o.say(`🤔 ${tx(TNUDGE[o.kind || 'bot'].join('|'))}`); H.lvl = st.hint ? 1 : 2; }
+    else if (H.lvl === 1) { o.say(`💡 ${tval(st.hint)}`); H.lvl = 2; }
+    else { H.lvl = 3; if (tSolOk() && st.sol && o.apply) { TSS.solUsed = true; o.apply(); }
+      else o.say(`🙋 ${L('Demana ajuda al teu professor: explica-li què has provat i què fa el teu programa. Segur que entre tots dos ho trobeu!', 'Pide ayuda a tu profesor: explícale qué has probado y qué hace tu programa. ¡Seguro que entre los dos lo encontráis!')}`); }
+    b.remove();
+    // el graó següent no surt fins que s'ha tornat a provar
+    if (H.lvl < 3) { const n0 = o.tries(), t0 = Date.now(); clearInterval(H.t);
+      H.t = setInterval(() => { if (!TSS || TSS.hl !== H || TSS.i !== H.i || TSS.id !== H.id) return clearInterval(H.t); if (o.solved && o.solved()) return clearInterval(H.t);
+        if (o.tries() >= n0 + (o.every || 2) && Date.now() - t0 >= 45000) { clearInterval(H.t); tHintLadder(st, o); } }, 1500); }
   };
   f.insertBefore(b, f.firstChild);
+}
+function tHintBtn(st) {
+  tHintLadder(st, { kind: TB && TB.pool ? 'parsons' : 'bot', say: h => tbSay(h), tries: () => (TB && TB.tries) || 0, solved: () => !!(TB && TB.solved), apply: () => {
+    TB.prog.splice(0, TB.prog.length, ...bitClone(st.sol)); TB.cur = { l: TB.prog, i: TB.prog.length }; if (TB.pool) TB.pool.splice(0);
+    if (st.solFns && TB.fns) for (const [f, l] of Object.entries(st.solFns)) if (TB.fns[f]) TB.fns[f].splice(0, TB.fns[f].length, ...bitClone(l));
+    if (st.solEv && TB.evs) for (const [e, l] of Object.entries(st.solEv)) if (TB.evs[e]) TB.evs[e].splice(0, TB.evs[e].length, ...bitClone(l));
+    tbFresh(); tbDraw(); tbSay(L('Aquí tens una solució. Executa-la i mira què fa cada bloc.', 'Aquí tienes una solución. Ejecútala y mira qué hace cada bloque.')); } });
 }
 function tSaveProj(st) {
   const t = TS_();
@@ -1142,7 +1170,7 @@ function tStars(ed, say) {
     else { const P = SQ(st.sol); best = cnt(P); used = cnt(Object.keys(P).map(id => S.progs[id])); }
   } catch (e) { return; }
   if (!best || !used) return;
-  const s2 = !TCOACH.hint, s3 = used <= best, n = 1 + s2 + s3; tStarSave(n);
+  const s2 = !TCOACH.hint, s3 = used <= best && !TSS.solUsed, n = 1 + s2 + s3; tStarSave(n);
   say.insertAdjacentHTML('beforeend', `<span class="tstars" aria-label="${n} ${L('estrelles', 'estrellas')}">${[1, s2, s3].map(x => `<i class="${x ? 'on' : ''}">★</i>`).join('')}</span>${!s3 ? `<small class="tstm">${L(`Repte extra: ho pots fer amb ${best} blocs? (n'has fet servir ${used})`, `Reto extra: ¿lo puedes hacer con ${best} bloques? (has usado ${used})`)}</small>` : !s2 ? `<small class="tstm">${L('La propera, prova-ho sense pista!', '¡La próxima, pruébalo sin pista!')}</small>` : ''}`);
 }
 

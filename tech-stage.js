@@ -785,11 +785,8 @@ function sgStage(st) {
   $('#tsb').innerHTML = `${q}${sgHTML(SG.extra || '')}`; $('#tsb').classList.add('wide'); sgRender();
 }
 function sgHint(st) {
-  if (document.getElementById('thint') || !(st.hint || st.sol)) return;
-  const f = document.getElementById('tsf'), b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'thint'; b.textContent = L('Una pista', 'Una pista');
-  b.onclick = () => { if (st.hint && !b.dataset.k) { b.dataset.k = 1; sgSay(`💡 ${tval(st.hint)}`); b.textContent = L('Mostra una solució', 'Muestra una solución'); return; }
-    const P = SQ(st.sol); for (const id of SG.edit) for (const [h, scr] of Object.entries(P[id] || {})) SG.progs[id][h] = JSON.parse(JSON.stringify(scr)); sgWhoSel(SG.who); sgFresh(); sgSay(L('Aquí tens una solució. Prova-la i mira què fa cada bloc.', 'Aquí tienes una solución. Pruébala y mira qué hace cada bloque.')); b.remove(); };
-  f.insertBefore(b, f.firstChild);
+  tHintLadder(st, { kind: 'stage', say: h => sgSay(h), tries: () => (SG && SG.tries) || 0, solved: () => !!(SG && SG.solved), apply: () => {
+    const P = SQ(st.sol); for (const id of SG.edit) for (const [h, scr] of Object.entries(P[id] || {})) SG.progs[id][h] = JSON.parse(JSON.stringify(scr)); sgWhoSel(SG.who); sgFresh(); sgSay(L('Aquí tens una solució. Prova-la i mira què fa cada bloc.', 'Aquí tienes una solución. Pruébala y mira qué hace cada bloque.')); } });
 }
 if (typeof TSTEP !== 'undefined') {
   TSTEP.stage = function (st) { sgMake(st); SG.onDone = () => tContinue(); SG.onFail = () => { if (SG.tries >= 2) sgHint(st); }; sgStage(st); tFoot(L('Continua', 'Continúa'), tNext, false); };

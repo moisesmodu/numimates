@@ -342,7 +342,7 @@ export default async function handler(req, res) {
         const ultima = {}; for (const [c, id] of Object.entries(t.ultima && typeof t.ultima === 'object' ? t.ultima : {})) if (courses.includes(c) && TECH_T.s[id] && TECH_T.s[id].c === c) ultima[c] = id;
         // Tech IA: el xat d'IA real dels tallers (el del centre: gemini · copilot; o el fa el docent a la pissarra) i el nivell PRO per defecte
         const ia = { ...(['gemini', 'copilot', 'docent'].includes(t.iaxat) ? { iaxat: t.iaxat } : {}), ...(t.iapro === true ? { iapro: true } : {}) };
-        Object.assign(opts, { app: o.app, tech: { courses, fins, obert, casa: t.casa !== false, nomes: t.nomes !== false, ultima, ...ia } });
+        Object.assign(opts, { app: o.app, tech: { courses, fins, obert, casa: t.casa !== false, nomes: t.nomes !== false, ultima, ...ia, ...(t.sol === true ? { sol: true } : {}) } });
       }
       await sql`UPDATE mates.grups SET opts = ${JSON.stringify(opts)}::jsonb WHERE id = ${+b.id}`;
       return ok(res, { ok: true, opts });

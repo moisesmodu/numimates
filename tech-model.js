@@ -1618,7 +1618,7 @@ function m3CkShow(ul, li) { if (ul.scrollWidth <= ul.clientWidth + 2) return; co
 // estrelles: resolt · sense pista · sense peces de més
 function m3Stars(hint, used, best) {
   if (typeof tStarSave !== 'function' || typeof TSS === 'undefined' || !TSS) return;
-  const s2 = !hint, s3 = !best || used <= best, n = 1 + s2 + s3; tStarSave(n);
+  const s2 = !hint, s3 = (!best || used <= best) && !TSS.solUsed, n = 1 + s2 + s3; tStarSave(n);
   const y = document.getElementById('tsay'); if (y && !y.querySelector('.tstars')) y.insertAdjacentHTML('beforeend', `<span class="tstars" aria-label="${n} ${m3L('estrelles', 'estrellas')}">${[1, s2, s3].map(x => `<i class="${x ? 'on' : ''}">★</i>`).join('')}</span>`);
 }
 // «Veure el codi»: el model de peces escrit com a programa del Nivell 2 (els forats, com a «resta») i en .scad
@@ -1962,11 +1962,10 @@ function m3Stage(st, html) {
 }
 // el botó de pista: primer la pista, després (si cal) una solució
 function m3HintBtn(st, apply) {
-  if (document.getElementById('thint') || !(st.hint || st.sol)) return;
-  const f = document.getElementById('tsf'); if (!f) return; const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'thint'; b.textContent = m3L('Una pista', 'Una pista');
-  b.onclick = () => { const S = M3E || M3P; if (S) S.hint = true; if (st.hint && !b.dataset.k) { b.dataset.k = 1; m3Say(`💡 ${tval(st.hint)}`); if (st.sol) b.textContent = m3L('Mostra una solució', 'Muestra una solución'); else b.remove(); return; }
-    if (st.sol) { apply(); m3Say(m3L('Aquí tens una solució. Mira-la de tots els costats i compara-la amb la teva.', 'Aquí tienes una solución. Mírala desde todos los lados y compárala con la tuya.')); b.remove(); } };
-  f.insertBefore(b, f.firstChild);
+  // els mateixos tres graons que als altres editors (tHintLadder a tech.js); la pista compta per a les estrelles
+  const S0 = () => M3E || M3P;
+  tHintLadder(st, { kind: 'model', say: h => { const S = S0(); if (S) S.hint = true; m3Say(h); }, tries: () => (S0() && S0().tries) || 0, every: 4, solved: () => !!(S0() && S0().solved),
+    apply: () => { apply(); m3Say(m3L('Aquí tens una solució. Mira-la de tots els costats i compara-la amb la teva.', 'Aquí tienes una solución. Mírala desde todos los lados y compárala con la tuya.')); } });
 }
 function m3HintWatch(st, apply) { const t0 = Date.now(); clearInterval(m3HintWatch.t); m3HintWatch.t = setInterval(() => { const S = M3E || M3P; if (!document.getElementById('m3st') || !S) return clearInterval(m3HintWatch.t); if (S.solved) return; if (Date.now() - t0 > 75000 || S.tries >= 24) { m3HintBtn(st, apply); clearInterval(m3HintWatch.t); } }, 1500); }
 if (typeof window !== 'undefined') (window.TSTOPS = window.TSTOPS || []).push(() => { clearInterval(m3HintWatch.t); [M3E, M3P, M3VW].forEach(S => { if (S && S.V) { try { S.V.dispose(); } catch (e) { } S.V = null; } }); M3E = M3P = M3VW = null; m3MediaStop(); });

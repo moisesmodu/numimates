@@ -465,11 +465,14 @@ function wbStage(st) {
   $('#tsb').innerHTML = q + wbHTML(); $('#tsb').classList.add('wide'); wbMount();
 }
 function wbHintBtn(st) {
-  if (document.getElementById('thint') || !(st.hint || st.sol) || !document.querySelector('.wstage') || !WB || WB.st !== st) return;
-  const f = document.getElementById('tsf'); if (!f) return; const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'thint'; b.textContent = L('Una pista', 'Una pista');
-  b.onclick = () => { if (st.hint && !b.dataset.k) { b.dataset.k = 1; wbSay(`💡 ${tval(st.hint)}`, 'hint'); b.textContent = L('Mostra una solució', 'Muestra una solución'); return; }
-    if (st.sol) { WB.html = st.sol.html ?? WB.html; WB.css = st.sol.css ?? WB.css; if (WB.js != null && st.sol.js != null) WB.js = st.sol.js; wbRedraw(); wbUpdate(); wbSay(L('Aquí tens una solució. Llegeix-la línia a línia i compara-la amb la teva.', 'Aquí tienes una solución. Léela línea a línea y compárala con la tuya.'), 'hint'); b.remove(); } };
-  f.insertBefore(b, f.firstChild);
+  if (!document.querySelector('.wstage') || !WB || WB.st !== st) return;
+  const apply = () => { WB.html = st.sol.html ?? WB.html; WB.css = st.sol.css ?? WB.css; if (WB.js != null && st.sol.js != null) WB.js = st.sol.js; wbRedraw(); wbUpdate(); wbSay(L('Aquí tens una solució. Llegeix-la línia a línia i compara-la amb la teva.', 'Aquí tienes una solución. Léela línea a línea y compárala con la tuya.'), 'hint'); };
+  // tallers d'IA (hintNow): el codi ve d'una IA externa i pot no sortir; la pista i la solució de recanvi hi són des del principi
+  if (st.hintNow) { if (document.getElementById('thint') || !(st.hint || st.sol)) return;
+    const f = document.getElementById('tsf'); if (!f) return; const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'thint'; b.textContent = L('Una pista', 'Una pista');
+    b.onclick = () => { if (st.hint && !b.dataset.k) { b.dataset.k = 1; wbSay(`💡 ${tval(st.hint)}`, 'hint'); b.textContent = L('Mostra una solució', 'Muestra una solución'); return; } if (st.sol) { apply(); b.remove(); } };
+    return f.insertBefore(b, f.firstChild); }
+  tHintLadder(st, { kind: 'web', say: h => wbSay(h, 'hint'), tries: () => (WB && WB.tries) || 0, every: 20, solved: () => !!(WB && WB.solved), apply });
 }
 // codi bilingüe: html, css i la solució poden ser { ca: '…', es: '…' } (la pàgina d'exemple en la llengua de l'alumne/a)
 const webL = (v, lang) => v && typeof v === 'object' && ('ca' in v || 'es' in v) ? ((lang || (typeof LANG !== 'undefined' ? LANG : 'ca')) === 'es' ? v.es ?? v.ca : v.ca ?? v.es) : v;

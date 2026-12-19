@@ -803,11 +803,8 @@ function rbStage(st) {
   $('#tsb').innerHTML = `${q}${rbHTML(RB.extra || '')}`; $('#tsb').classList.add('wide'); rbMount();
 }
 function rbHint(st) {
-  if (document.getElementById('thint') || !(st.hint || st.sol)) return;
-  const f = document.getElementById('tsf'), b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'thint'; b.textContent = L('Una pista', 'Una pista');
-  b.onclick = () => { if (st.hint && !b.dataset.k) { b.dataset.k = 1; rbSay(`💡 ${tval(st.hint)}`); b.textContent = st.sol ? L('Mostra una solució', 'Muestra una solución') : ''; if (!st.sol) b.remove(); return; }
-    if (st.sol) { const P = RQ(st.sol); RB.scripts.forEach(s => RB.prog[s].splice(0, RB.prog[s].length, ...(P[s] || []))); RB.cur = { l: RB.prog[RB.scripts[0]], i: 0 }; rbFresh(); rbDraw(); rbSay(L('Aquí tens una solució. Executa-la i mira què fa cada bloc.', 'Aquí tienes una solución. Ejecútala y mira qué hace cada bloque.')); b.remove(); } };
-  f.insertBefore(b, f.firstChild);
+  tHintLadder(st, { kind: 'robo', say: h => rbSay(h), tries: () => (RB && RB.tries) || 0, solved: () => !!(RB && RB.solved), apply: () => {
+    const P = RQ(st.sol); RB.scripts.forEach(s => RB.prog[s].splice(0, RB.prog[s].length, ...(P[s] || []))); RB.cur = { l: RB.prog[RB.scripts[0]], i: 0 }; rbFresh(); rbDraw(); rbSay(L('Aquí tens una solució. Executa-la i mira què fa cada bloc.', 'Aquí tienes una solución. Ejecútala y mira qué hace cada bloque.')); } });
 }
 if (typeof TSTEP !== 'undefined') {
   TSTEP.robo = function (st) {
