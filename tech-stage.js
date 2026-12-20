@@ -789,7 +789,7 @@ function sgHint(st) {
     const P = SQ(st.sol); for (const id of SG.edit) for (const [h, scr] of Object.entries(P[id] || {})) SG.progs[id][h] = JSON.parse(JSON.stringify(scr)); sgWhoSel(SG.who); sgFresh(); sgSay(L('Aquí tens una solució. Prova-la i mira què fa cada bloc.', 'Aquí tienes una solución. Pruébala y mira qué hace cada bloque.')); } });
 }
 if (typeof TSTEP !== 'undefined') {
-  TSTEP.stage = function (st) { sgMake(st); SG.onDone = () => tContinue(); SG.onFail = () => { if (SG.tries >= 2) sgHint(st); }; sgStage(st); tFoot(L('Continua', 'Continúa'), tNext, false); };
+  TSTEP.stage = function (st) { sgMake(st); SG.onDone = () => tContinue(); SG.onFail = () => { if (SG.tries >= 2) sgHint(st); }; sgStage(st); tFoot(L('Continua', 'Continúa'), tNext, false); if (tProfe()) sgHint(st); };
   TSTEP.screate = function (st) {
     TSTEP.stage(st);
     SG.onDone = () => { const bad = st.check && st.check(SG.progs); if (bad) { SG.solved = false; sgSay(tval(bad), 'bad'); return; }

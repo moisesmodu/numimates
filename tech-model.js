@@ -1967,7 +1967,7 @@ function m3HintBtn(st, apply) {
   tHintLadder(st, { kind: 'model', say: h => { const S = S0(); if (S) S.hint = true; m3Say(h); }, tries: () => (S0() && S0().tries) || 0, every: 4, solved: () => !!(S0() && S0().solved),
     apply: () => { apply(); m3Say(m3L('Aquí tens una solució. Mira-la de tots els costats i compara-la amb la teva.', 'Aquí tienes una solución. Mírala desde todos los lados y compárala con la tuya.')); } });
 }
-function m3HintWatch(st, apply) { const t0 = Date.now(); clearInterval(m3HintWatch.t); m3HintWatch.t = setInterval(() => { const S = M3E || M3P; if (!document.getElementById('m3st') || !S) return clearInterval(m3HintWatch.t); if (S.solved) return; if (Date.now() - t0 > 75000 || S.tries >= 24) { m3HintBtn(st, apply); clearInterval(m3HintWatch.t); } }, 1500); }
+function m3HintWatch(st, apply) { if (tProfe()) setTimeout(() => m3HintBtn(st, apply), 0); const t0 = Date.now(); clearInterval(m3HintWatch.t); m3HintWatch.t = setInterval(() => { const S = M3E || M3P; if (!document.getElementById('m3st') || !S) return clearInterval(m3HintWatch.t); if (S.solved) return; if (Date.now() - t0 > 75000 || S.tries >= 24) { m3HintBtn(st, apply); clearInterval(m3HintWatch.t); } }, 1500); }
 if (typeof window !== 'undefined') (window.TSTOPS = window.TSTOPS || []).push(() => { clearInterval(m3HintWatch.t); [M3E, M3P, M3VW].forEach(S => { if (S && S.V) { try { S.V.dispose(); } catch (e) { } S.V = null; } }); M3E = M3P = M3VW = null; m3MediaStop(); });
 // desar al portafoli: el model (o el programa) i una miniatura petita
 async function m3SaveProj(st, d) {

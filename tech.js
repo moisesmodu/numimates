@@ -598,7 +598,7 @@ const TSTEP = {
     tbMake(st.w, { prog: st.prog, pal: st.pal, max: st.max, fns: st.fns, fnEdit: st.fnEdit, fnName: st.fnName, ev: st.ev, evs: st.evs });
     TB.conds = st.conds; TB.colors = st.colors; TB.notes = st.notes;
     TB.onDone = () => { tContinue(); if (st.after) setTimeout(() => tbSay(tval(st.after), 'ok'), 900); };
-    TB.onFail = () => { if (TB.tries >= 2) tHintBtn(st); };
+    TB.onFail = () => { if (TB.tries >= 2) tHintBtn(st); }; if (tProfe()) setTimeout(() => tHintBtn(st), 0);
     tStage(st);
     tFoot(L('Continua', 'Continúa'), tNext, false);
   },
@@ -606,7 +606,7 @@ const TSTEP = {
   parsons(st) {
     tbMake(st.w, { mode: 'parsons', pool: shuffle(bitClone(st.pool)), fns: st.fns, fnName: st.fnName });
     TB.onDone = () => tContinue();
-    TB.onFail = () => { if (TB.tries >= 2) tHintBtn(st); };
+    TB.onFail = () => { if (TB.tries >= 2) tHintBtn(st); }; if (tProfe()) setTimeout(() => tHintBtn(st), 0);
     tStage(st);
     tFoot(L('Continua', 'Continúa'), tNext, false);
   },
@@ -736,7 +736,9 @@ function tSayOk(html, bad) { tbSay(html, bad ? 'bad' : 'ok'); }
    1) com pensar-ho: no diu la resposta, ajuda a trobar on falla · 2) la pista del repte, només després de tornar-ho a provar
    (2 intents més i 45 s) · 3) als grups, «demana-ho al professor»; la solució només si el professor ho permet al grup
    (opts.tech.sol) o fora d'una classe. Qui veu la solució té 1 estrella en aquell repte. Tots els editors fan servir això. */
-const tSolOk = () => { const a = tAccess(); return !!(P && P.unlockAll) || !a.classe || a.sol === true; };
+// el professor (vista d'alumne des del panell o «Entra com a alumne») veu sempre la solució, des del primer moment
+const tProfe = () => !!(typeof P !== 'undefined' && P && (P.docent || P.adoc));
+const tSolOk = () => { const a = tAccess(); return tProfe() || !!(P && P.unlockAll) || !a.classe || a.sol === true; };
 const TNUDGE = {
   bot: ['Prova-ho amb <b>Pas a pas</b> i atura\'t al primer moment en què en Bit fa una cosa diferent del que volies. Quin bloc ho fa?', 'Pruébalo con <b>Paso a paso</b> y párate en el primer momento en que Bit hace algo distinto de lo que querías. ¿Qué bloque lo hace?'],
   robo: ['Fes-lo anar <b>pas a pas</b> i mira on el robot es desvia del camí. Quin és el primer bloc que no fa el que esperaves?', 'Hazlo ir <b>paso a paso</b> y mira dónde se desvía el robot del camino. ¿Cuál es el primer bloque que no hace lo que esperabas?'],
@@ -747,6 +749,11 @@ const TNUDGE = {
 };
 // o: { say(html), apply() (posa la solució) , kind (clau de TNUDGE), tries() (intents o canvis), every (quants més cal per al graó següent), solved() }
 function tHintLadder(st, o) {
+  if (tProfe() && st.sol && o.apply && TSS && !document.getElementById('tsolp')) {
+    const f0 = document.getElementById('tsf');
+    if (f0) { const p = document.createElement('button'); p.className = 'btn ghost tsolp'; p.id = 'tsolp'; p.title = L('Només el veu el professor', 'Solo lo ve el profesor');
+      p.textContent = '🎓 ' + L('Solució', 'Solución'); p.onclick = () => o.apply(); f0.insertBefore(p, f0.firstChild); }
+  }
   if (document.getElementById('thint') || !(st.hint || st.sol) || !TSS || (o.solved && o.solved())) return;
   const f = document.getElementById('tsf'); if (!f) return;
   const H = TSS.hl = TSS.hl || { lvl: 0, i: TSS.i, id: TSS.id };
