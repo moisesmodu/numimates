@@ -808,7 +808,7 @@ function rbHint(st) {
 }
 if (typeof TSTEP !== 'undefined') {
   TSTEP.robo = function (st) {
-    rbMake(st); RB.onDone = () => tContinue(); RB.onFail = () => { if (RB.tries >= 2) rbHint(st); };
+    rbMake(st); RB.onDone = () => tContinue(); RB.onFail = () => { if (RB.tries >= 2) rbHint(st); }; if (tProfe()) setTimeout(() => rbHint(st), 0);
     rbStage(st); tFoot(L('Continua', 'Continúa'), tNext, false);
   };
   TSTEP.rcreate = function (st) {

@@ -295,3 +295,5 @@ Petició del Moisés: les pistes eren massa evidents i «Mostra una solució» m
   desactivat per defecte) o fora d'una classe (o a la vista del docent). Qui la veu té 1 estrella en aquell repte (`TSS.solUsed`).
 - Els tallers d'IA (`hintNow`) es queden com eren: la pista i la solució de recanvi des del principi.
 - Guies del professor actualitzades amb el flux nou.
+
+- **El professor veu sempre la solució (20-12-2026):** a la «Vista d'alumne» (P.docent) i a «Entra com a alumne» (P.adoc) surt des del primer moment un botó «🎓 Solució» al costat de «Una pista», a tots els editors (Bit, ordenar blocs, robot, escenari, web, 3D). Els alumnes no el veuen mai. `tProfe()` a tech.js.
