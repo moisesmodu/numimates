@@ -285,3 +285,13 @@ cursos de Tech i crear un curs de disseny 3D en dos nivells. Sense desplegar a p
   continguts, `st.pal` vol dir ara «els blocs que s'estrenen o calen en aquest repte»; els d'abans ja hi són. Robot (6-9) es queda
   amb els blocs de cada repte, també per categories. Els barrets d'esdeveniment del personatge surten a Esdeveniments (tocar-ne un
   afegeix un guió). No s'aplica a la revisió de teoria, a les demos ni als laboratoris.
+
+## Pistes en tres graons (19-12-2026)
+Petició del Moisés: les pistes eren massa evidents i «Mostra una solució» muntava el programa (l'alumne només havia d'executar-lo i passava al següent).
+- `tHintLadder` (tech.js) per a tots els editors (Bit, robot, escenari, web, 3D; també ordenar blocs): després de 2 intents, «Una pista»
+  dona una pregunta per pensar on falla (`TNUDGE`, no diu la resposta); la pista del repte (`st.hint`) surt només després de tornar-ho a
+  provar (2 intents més —20 canvis a web, 4 al 3D— i 45 s); al final, «Encara no surt?» → «Demana ajuda al teu professor».
+- La solució només surt si el professor ho permet a la fitxa del grup («Si s'encallen molt, poden veure la solució», `opts.tech.sol`,
+  desactivat per defecte) o fora d'una classe (o a la vista del docent). Qui la veu té 1 estrella en aquell repte (`TSS.solUsed`).
+- Els tallers d'IA (`hintNow`) es queden com eren: la pista i la solució de recanvi des del principi.
+- Guies del professor actualitzades amb el flux nou.
